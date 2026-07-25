@@ -1,0 +1,325 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns-proxy",
+        "address": "https://1.1.1.1/dns-query",
+        "address_resolver": "dns-local",
+        "strategy": "prefer_ipv4",
+        "detour": "Proxy"
+      },
+      {
+        "tag": "dns-direct",
+        "address": "https://223.5.5.5/dns-query",
+        "address_resolver": "dns-local",
+        "strategy": "prefer_ipv4",
+        "detour": "direct"
+      },
+      {
+        "tag": "dns-local",
+        "address": "local"
+      },
+      {
+        "tag": "dns-block",
+        "address": "rcode://success"
+      }
+    ],
+    "rules": [
+      {
+        "domain_suffix": [".lan", ".local"],
+        "server": "dns-direct"
+      },
+      {
+        "geosite": ["category-ads-all"],
+        "server": "dns-block"
+      },
+      {
+        "geosite": ["cn"],
+        "server": "dns-direct"
+      },
+      {
+        "geosite": ["geolocation-!cn"],
+        "server": "dns-proxy"
+      }
+    ],
+    "final": "dns-proxy",
+    "strategy": "prefer_ipv4",
+    "independent_cache": true
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "0.0.0.0",
+      "listen_port": 10801,
+      "sniff": true,
+      "sniff_override_destination": true
+    },
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "inet4_address": "172.19.0.1/30",
+      "inet6_address": "fdfe:dcba:9876::1/126",
+      "auto_route": true,
+      "strict_route": false,
+      "stack": "mixed",
+      "sniff": true,
+      "sniff_override_destination": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "Proxy",
+      "outbounds": [
+        "🚀 Auto Select",
+        "🇺🇸 US-SS-01 | Shadowsocks",
+        "🇯🇵 JP-SS-02 | Shadowsocks",
+        "🇭🇰 HK-SS-03 | Shadowsocks",
+        "🇺🇸 US-VLESS-01 | Reality",
+        "🇩🇪 DE-VLESS-02 | WebSocket",
+        "🇸🇬 SG-VMess-01 | WebSocket",
+        "🇯🇵 JP-Trojan-01",
+        "🇺🇸 US-Hysteria2-01",
+        "🇸🇬 SG-TUIC-01"
+      ],
+      "default": "🚀 Auto Select"
+    },
+    {
+      "type": "urltest",
+      "tag": "🚀 Auto Select",
+      "outbounds": [
+        "🇺🇸 US-SS-01 | Shadowsocks",
+        "🇯🇵 JP-SS-02 | Shadowsocks",
+        "🇭🇰 HK-SS-03 | Shadowsocks",
+        "🇺🇸 US-VLESS-01 | Reality",
+        "🇩🇪 DE-VLESS-02 | WebSocket",
+        "🇸🇬 SG-VMess-01 | WebSocket",
+        "🇯🇵 JP-Trojan-01",
+        "🇺🇸 US-Hysteria2-01",
+        "🇸🇬 SG-TUIC-01"
+      ],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "5m",
+      "tolerance": 50
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "🇺🇸 US-SS-01 | Shadowsocks",
+      "server": "us1.example.com",
+      "server_port": 8388,
+      "method": "aes-256-gcm",
+      "password": "your-ss-password-here"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "🇯🇵 JP-SS-02 | Shadowsocks",
+      "server": "jp1.example.com",
+      "server_port": 8389,
+      "method": "chacha20-ietf-poly1305",
+      "password": "your-ss-password-here",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;tls;host=jp1.example.com;path=/ws"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "🇭🇰 HK-SS-03 | Shadowsocks",
+      "server": "hk1.example.com",
+      "server_port": 8390,
+      "method": "aes-128-gcm",
+      "password": "your-ss-password-here"
+    },
+    {
+      "type": "vless",
+      "tag": "🇺🇸 US-VLESS-01 | Reality",
+      "server": "us2.example.com",
+      "server_port": 443,
+      "uuid": "b831381d-6324-4d53-ad4f-8cda48b30811",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.microsoft.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "your-reality-public-key-here",
+          "short_id": "abcdef01"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "🇩🇪 DE-VLESS-02 | WebSocket",
+      "server": "de1.example.com",
+      "server_port": 443,
+      "uuid": "b831381d-6324-4d53-ad4f-8cda48b30812",
+      "tls": {
+        "enabled": true,
+        "server_name": "de1.example.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/vless-ws",
+        "headers": {
+          "Host": "de1.example.com"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "🇸🇬 SG-VMess-01 | WebSocket",
+      "server": "sg1.example.com",
+      "server_port": 443,
+      "uuid": "a3482e88-686a-4a58-8126-99c9034e4b09",
+      "security": "auto",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg1.example.com"
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/vmess-ws",
+        "headers": {
+          "Host": "sg1.example.com"
+        }
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "🇯🇵 JP-Trojan-01",
+      "server": "jp2.example.com",
+      "server_port": 443,
+      "password": "your-trojan-password",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp2.example.com",
+        "alpn": ["h2", "http/1.1"],
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "🇺🇸 US-Hysteria2-01",
+      "server": "us4.example.com",
+      "server_port": 8443,
+      "password": "your-hysteria2-password",
+      "tls": {
+        "enabled": true,
+        "server_name": "us4.example.com",
+        "alpn": ["h3"]
+      }
+    },
+    {
+      "type": "tuic",
+      "tag": "🇸🇬 SG-TUIC-01",
+      "server": "sg2.example.com",
+      "server_port": 10443,
+      "uuid": "a3482e88-686a-4a58-8126-99c9034e4b11",
+      "password": "your-tuic-password",
+      "congestion_control": "bbr",
+      "udp_relay_mode": "native",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg2.example.com",
+        "alpn": ["h3"]
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "block"
+    },
+    {
+      "type": "dns",
+      "tag": "dns-out"
+    }
+  ],
+  "route": {
+    "geoip": {
+      "download_url": "https://github.com/SagerNet/sing-geoip/releases/latest/download/geoip.db",
+      "download_detour": "Proxy"
+    },
+    "geosite": {
+      "download_url": "https://github.com/SagerNet/sing-geosite/releases/latest/download/geosite.db",
+      "download_detour": "Proxy"
+    },
+    "rules": [
+      {
+        "protocol": "dns",
+        "outbound": "dns-out"
+      },
+      {
+        "geosite": ["category-ads-all"],
+        "outbound": "block"
+      },
+      {
+        "domain_suffix": [
+          "openai.com",
+          "ai.com",
+          "claude.ai",
+          "anthropic.com",
+          "gemini.google.com",
+          "perplexity.ai",
+          "midjourney.com"
+        ],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["telegram"],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["youtube", "google"],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["netflix", "disney", "tiktok"],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["twitter", "facebook", "instagram"],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["github", "microsoft"],
+        "outbound": "Proxy"
+      },
+      {
+        "geosite": ["cn"],
+        "outbound": "direct"
+      },
+      {
+        "geoip": ["cn", "private"],
+        "outbound": "direct"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ],
+    "final": "Proxy",
+    "auto_detect_interface": true
+  }
+}
