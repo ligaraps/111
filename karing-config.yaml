@@ -1,0 +1,496 @@
+# ============================================================
+# Karing Configuration (Clash YAML format)
+# ============================================================
+# Совместимость: Karing (Clash / Clash Meta)
+# Протоколы: Shadowsocks, VLESS, VMess, Trojan, Hysteria2, TUIC
+# ============================================================
+
+# --- Основные настройки ---
+mixed-port: 10801          # HTTP(S) + SOCKS5 смешанный порт
+allow-lan: true            # Разрешить подключения из LAN
+bind-address: "*"          # Привязка ко всем интерфейсам
+mode: rule                 # Режим работы: rule / global / direct
+log-level: info            # Уровень логирования: silent/error/warning/info/debug
+ipv6: true                 # Включить IPv6
+find-process-mode: strict  # Режим определения процессов: always/strict/off
+
+# Глобальный TLS fingerprint
+global-client-fingerprint: chrome
+
+# TCP keep-alive интервал (сек)
+keep-alive-interval: 15
+
+# --- Внешний контроллер (RESTful API) ---
+external-controller: 0.0.0.0:9093
+# external-ui: ui
+# external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip"
+
+# --- GeoData URLs ---
+geox-url:
+  geoip: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat"
+  geosite: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat"
+  mmdb: "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb"
+
+# --- Профиль ---
+profile:
+  store-selected: true     # Сохранять выбор селектора
+  store-fake-ip: true      # Сохранять fake-ip кэш
+
+# --- DNS ---
+dns:
+  enable: true
+  listen: 0.0.0.0:53
+  prefer-h3: true
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.xboxlive.com"
+    - "+.srv.nintendo.net"
+    - "+.stun.playstation.net"
+  default-nameserver:
+    - 114.114.114.114
+    - 8.8.8.8
+  nameserver:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://dns.google/dns-query
+    - tls://8.8.4.4:853
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    geosite:
+      - gfw
+    ipcidr:
+      - 240.0.0.0/4
+  nameserver-policy:
+    "geosite:cn":
+      - https://doh.pub/dns-query
+      - https://dns.alidns.com/dns-query
+    "geosite:private":
+      - 192.168.1.1
+
+# --- Sniffer (определение доменов из трафика) ---
+sniffer:
+  enable: true
+  override-destination: true
+  sniff:
+    TLS:
+      ports: [443, 8443]
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+  force-domain:
+    - "+.v2ex.com"
+  skip-domain:
+    - "Mijia Cloud"
+
+# ============================================================
+# PROXY SERVERS (Серверы)
+# ============================================================
+proxies:
+  # ----------------------------------------------------------
+  # Shadowsocks серверы
+  # ----------------------------------------------------------
+  - name: "🇺🇸 US-SS-01 | Shadowsocks"
+    type: ss
+    server: us1.example.com
+    port: 8388
+    cipher: aes-256-gcm
+    password: "your-ss-password-here"
+    udp: true
+
+  - name: "🇯🇵 JP-SS-02 | Shadowsocks"
+    type: ss
+    server: jp1.example.com
+    port: 8389
+    cipher: chacha20-ietf-poly1305
+    password: "your-ss-password-here"
+    udp: true
+    plugin: v2ray-plugin
+    plugin-opts:
+      mode: websocket
+      tls: true
+      host: jp1.example.com
+      path: /ws
+
+  - name: "🇭🇰 HK-SS-03 | Shadowsocks"
+    type: ss
+    server: hk1.example.com
+    port: 8390
+    cipher: aes-128-gcm
+    password: "your-ss-password-here"
+    udp: true
+
+  # ----------------------------------------------------------
+  # VLESS серверы (XTLS / Reality)
+  # ----------------------------------------------------------
+  - name: "🇺🇸 US-VLESS-01 | Reality"
+    type: vless
+    server: us2.example.com
+    port: 443
+    uuid: "b831381d-6324-4d53-ad4f-8cda48b30811"
+    network: tcp
+    udp: true
+    tls: true
+    flow: xtls-rprx-vision
+    servername: "www.microsoft.com"   # SNI / dest
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "your-reality-public-key-here"
+      short-id: "abcdef01"
+
+  - name: "🇩🇪 DE-VLESS-02 | WebSocket"
+    type: vless
+    server: de1.example.com
+    port: 443
+    uuid: "b831381d-6324-4d53-ad4f-8cda48b30812"
+    network: ws
+    udp: true
+    tls: true
+    servername: "de1.example.com"
+    client-fingerprint: chrome
+    ws-opts:
+      path: /vless-ws
+      headers:
+        Host: de1.example.com
+
+  - name: "🇳🇱 NL-VLESS-03 | gRPC"
+    type: vless
+    server: nl1.example.com
+    port: 443
+    uuid: "b831381d-6324-4d53-ad4f-8cda48b30813"
+    network: grpc
+    udp: true
+    tls: true
+    servername: "nl1.example.com"
+    client-fingerprint: chrome
+    grpc-opts:
+      grpc-service-name: "grpc"
+
+  # ----------------------------------------------------------
+  # VMess серверы
+  # ----------------------------------------------------------
+  - name: "🇸🇬 SG-VMess-01 | WebSocket"
+    type: vmess
+    server: sg1.example.com
+    port: 443
+    uuid: "a3482e88-686a-4a58-8126-99c9034e4b09"
+    alterId: 0
+    cipher: auto
+    udp: true
+    tls: true
+    servername: "sg1.example.com"
+    network: ws
+    ws-opts:
+      path: /vmess-ws
+      headers:
+        Host: sg1.example.com
+
+  - name: "🇺🇸 US-VMess-02 | HTTP"
+    type: vmess
+    server: us3.example.com
+    port: 80
+    uuid: "a3482e88-686a-4a58-8126-99c9034e4b10"
+    alterId: 0
+    cipher: auto
+    udp: true
+    network: http
+    http-opts:
+      method: GET
+      path:
+        - /vmess
+      headers:
+        Host:
+          - us3.example.com
+
+  # ----------------------------------------------------------
+  # Trojan серверы
+  # ----------------------------------------------------------
+  - name: "🇯🇵 JP-Trojan-01"
+    type: trojan
+    server: jp2.example.com
+    port: 443
+    password: "your-trojan-password"
+    udp: true
+    sni: jp2.example.com
+    alpn:
+      - h2
+      - http/1.1
+    client-fingerprint: chrome
+    # skip-cert-verify: false
+
+  - name: "🇭🇰 HK-Trojan-02 | gRPC"
+    type: trojan
+    server: hk2.example.com
+    port: 443
+    password: "your-trojan-password"
+    udp: true
+    network: grpc
+    sni: hk2.example.com
+    grpc-opts:
+      grpc-service-name: "trojan-grpc"
+
+  # ----------------------------------------------------------
+  # Hysteria2 сервер
+  # ----------------------------------------------------------
+  - name: "🇺🇸 US-Hysteria2-01"
+    type: hysteria2
+    server: us4.example.com
+    port: 8443
+    password: "your-hysteria2-password"
+    udp: true
+    # up: "100 mbps"    # ограничение скорости upload
+    # down: "200 mbps"  # ограничение скорости download
+    sni: us4.example.com
+    # skip-cert-verify: false
+    alpn:
+      - h3
+
+  # ----------------------------------------------------------
+  # TUIC сервер
+  # ----------------------------------------------------------
+  - name: "🇸🇬 SG-TUIC-01"
+    type: tuic
+    server: sg2.example.com
+    port: 10443
+    uuid: "a3482e88-686a-4a58-8126-99c9034e4b11"
+    password: "your-tuic-password"
+    udp: true
+    sni: sg2.example.com
+    alpn:
+      - h3
+    # disable-sni: false
+    # reduce-rtt: true
+    # request-timeout: 8000
+    # udp-relay-mode: native
+    # congestion-controller: bbr
+    # max-udp-relay-packet-size: 1500
+
+# ============================================================
+# PROXY GROUPS (Группы серверов)
+# ============================================================
+proxy-groups:
+  # --- Автоматический выбор (наименьшая задержка) ---
+  - name: "🚀 Auto Select"
+    type: url-test
+    proxies:
+      - "🇺🇸 US-SS-01 | Shadowsocks"
+      - "🇯🇵 JP-SS-02 | Shadowsocks"
+      - "🇭🇰 HK-SS-03 | Shadowsocks"
+      - "🇺🇸 US-VLESS-01 | Reality"
+      - "🇩🇪 DE-VLESS-02 | WebSocket"
+      - "🇳🇱 NL-VLESS-03 | gRPC"
+      - "🇸🇬 SG-VMess-01 | WebSocket"
+      - "🇺🇸 US-VMess-02 | HTTP"
+      - "🇯🇵 JP-Trojan-01"
+      - "🇭🇰 HK-Trojan-02 | gRPC"
+      - "🇺🇸 US-Hysteria2-01"
+      - "🇸🇬 SG-TUIC-01"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+
+  # --- Ручной выбор ---
+  - name: "🔯 Manual Select"
+    type: select
+    proxies:
+      - "🚀 Auto Select"
+      - "🇺🇸 US-SS-01 | Shadowsocks"
+      - "🇯🇵 JP-SS-02 | Shadowsocks"
+      - "🇭🇰 HK-SS-03 | Shadowsocks"
+      - "🇺🇸 US-VLESS-01 | Reality"
+      - "🇩🇪 DE-VLESS-02 | WebSocket"
+      - "🇳🇱 NL-VLESS-03 | gRPC"
+      - "🇸🇬 SG-VMess-01 | WebSocket"
+      - "🇺🇸 US-VMess-02 | HTTP"
+      - "🇯🇵 JP-Trojan-01"
+      - "🇭🇰 HK-Trojan-02 | gRPC"
+      - "🇺🇸 US-Hysteria2-01"
+      - "🇸🇬 SG-TUIC-01"
+      - DIRECT
+
+  # --- Fallback (переключение при сбое) ---
+  - name: "♻️ Fallback"
+    type: fallback
+    proxies:
+      - "🇺🇸 US-VLESS-01 | Reality"
+      - "🇩🇪 DE-VLESS-02 | WebSocket"
+      - "🇺🇸 US-SS-01 | Shadowsocks"
+      - "🇯🇵 JP-Trojan-01"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+
+  # --- США ---
+  - name: "🇺🇸 US Servers"
+    type: url-test
+    proxies:
+      - "🇺🇸 US-SS-01 | Shadowsocks"
+      - "🇺🇸 US-VLESS-01 | Reality"
+      - "🇺🇸 US-VMess-02 | HTTP"
+      - "🇺🇸 US-Hysteria2-01"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+
+  # --- Япония ---
+  - name: "🇯🇵 JP Servers"
+    type: url-test
+    proxies:
+      - "🇯🇵 JP-SS-02 | Shadowsocks"
+      - "🇯🇵 JP-Trojan-01"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+
+  # --- Гонконг ---
+  - name: "🇭🇰 HK Servers"
+    type: url-test
+    proxies:
+      - "🇭🇰 HK-SS-03 | Shadowsocks"
+      - "🇭🇰 HK-Trojan-02 | gRPC"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+
+  # --- Сингапур ---
+  - name: "🇸🇬 SG Servers"
+    type: url-test
+    proxies:
+      - "🇸🇬 SG-VMess-01 | WebSocket"
+      - "🇸🇬 SG-TUIC-01"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+
+  # --- Telegram ---
+  - name: "📲 Telegram"
+    type: select
+    proxies:
+      - "🚀 Auto Select"
+      - "🇸🇬 SG Servers"
+      - "🇺🇸 US Servers"
+      - "🇯🇵 JP Servers"
+
+  # --- YouTube ---
+  - name: "▶️ YouTube"
+    type: select
+    proxies:
+      - "🚀 Auto Select"
+      - "🇯🇵 JP Servers"
+      - "🇸🇬 SG Servers"
+      - "🇺🇸 US Servers"
+
+  # --- Google ---
+  - name: "🔍 Google"
+    type: select
+    proxies:
+      - "🚀 Auto Select"
+      - "🇯🇵 JP Servers"
+      - "🇺🇸 US Servers"
+      - "🇭🇰 HK Servers"
+
+  # --- Netflix / Streaming ---
+  - name: "🎬 Streaming"
+    type: select
+    proxies:
+      - "🇸🇬 SG Servers"
+      - "🇯🇵 JP Servers"
+      - "🇺🇸 US Servers"
+      - "🇭🇰 HK Servers"
+      - "🔯 Manual Select"
+
+  # --- AI Services (ChatGPT, Claude, etc.) ---
+  - name: "🤖 AI Services"
+    type: select
+    proxies:
+      - "🇺🇸 US Servers"
+      - "🚀 Auto Select"
+      - "🇸🇬 SG Servers"
+
+  # --- Реклама (блокировка) ---
+  - name: "🛑 AdBlock"
+    type: select
+    proxies:
+      - REJECT
+      - DIRECT
+
+  # --- Финальное правило ---
+  - name: "🐟 Final"
+    type: select
+    proxies:
+      - "🔯 Manual Select"
+      - "🚀 Auto Select"
+      - DIRECT
+
+# ============================================================
+# RULES (Правила маршрутизации)
+# ============================================================
+rules:
+  # --- Блокировка рекламы ---
+  - GEOSITE,category-ads-all,🛑 AdBlock
+
+  # --- Telegram ---
+  - GEOSITE,telegram,📲 Telegram
+  - GEOIP,telegram,📲 Telegram,no-resolve
+
+  # --- AI сервисы ---
+  - DOMAIN-SUFFIX,openai.com,🤖 AI Services
+  - DOMAIN-SUFFIX,ai.com,🤖 AI Services
+  - DOMAIN-SUFFIX,claude.ai,🤖 AI Services
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI Services
+  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI Services
+  - DOMAIN-SUFFIX,bard.google.com,🤖 AI Services
+  - DOMAIN-SUFFIX,cohere.com,🤖 AI Services
+  - DOMAIN-SUFFIX,cohere.ai,🤖 AI Services
+  - DOMAIN-SUFFIX,perplexity.ai,🤖 AI Services
+  - DOMAIN-SUFFIX,midjourney.com,🤖 AI Services
+
+  # --- YouTube ---
+  - GEOSITE,youtube,▶️ YouTube
+  - DOMAIN-KEYWORD,youtube,▶️ YouTube
+
+  # --- Google ---
+  - GEOSITE,google,🔍 Google
+
+  # --- Streaming ---
+  - GEOSITE,netflix,🎬 Streaming
+  - GEOSITE,disney,🎬 Streaming
+  - GEOSITE,hbo,🎬 Streaming
+  - GEOSITE,primevideo,🎬 Streaming
+  - GEOSITE,tiktok,🎬 Streaming
+  - DOMAIN-SUFFIX,spotify.com,🎬 Streaming
+  - DOMAIN-SUFFIX,twitch.tv,🎬 Streaming
+
+  # --- Apple ---
+  - GEOSITE,apple,🔯 Manual Select
+  - GEOSITE,icloud,🔯 Manual Select
+
+  # --- Microsoft ---
+  - GEOSITE,microsoft,🔯 Manual Select
+  - GEOSITE,github,🔯 Manual Select
+
+  # --- Социальные сети ---
+  - GEOSITE,twitter,🔯 Manual Select
+  - GEOSITE,facebook,🔯 Manual Select
+  - GEOSITE,instagram,🔯 Manual Select
+
+  # --- Китайские сервисы (DIRECT) ---
+  - GEOSITE,cn,DIRECT
+  - GEOIP,cn,DIRECT
+
+  # --- Приватные сети (DIRECT) ---
+  - GEOSITE,private,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+
+  # --- GeoIP не-Китай через прокси ---
+  - GEOIP,lan,DIRECT
+  - MATCH,🐟 Final
